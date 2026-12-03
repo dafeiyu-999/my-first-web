@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的第一个网页 · 待办清单</title>
+<style>
+  /* === 这一块是 CSS，管"长什么样" === */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+  font-family: "Microsoft YaHei", sans-serif;
+  background-image: url("beijing1.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding-top: 20px;
+}
+  .card {
+  background: rgba(255, 255, 255, 0.25);   /* 半透明白（最后那个0.25是透明度） */
+  backdrop-filter: blur(12px);              /* 让背后的背景模糊（毛玻璃核心） */
+  width: 420px;
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+  border: 1px solid rgba(255, 255, 255, 0.4);  /* 一圈淡淡的白边，更精致 */
+}
+  h1 { font-size: 22px; color: #2d3748; margin-bottom: 6px; }
+  .sub { font-size: 13px; color: #a0aec0; margin-bottom: 22px; }
+  .input-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  #todoInput {
+    flex: 1; padding: 12px 14px; border: 1px solid #e2e8f0;
+    border-radius: 10px; font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  #todoInput:focus { border-color: #23a372; }
+  #addBtn {
+    padding: 12px 20px; background: #9b1969; color: #fff;
+    border: none; border-radius: 10px; font-size: 14px;
+    cursor: pointer; transition: background .2s;
+  }
+  #addBtn:hover { background: #3182ce; }
+  #list { list-style: none; }
+  #list li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 8px; border-bottom: 1px solid #edf2f7;
+    font-size: 15px; color: #2d3748; cursor: pointer;
+    animation: pop .2s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  #list li.done span { text-decoration: line-through; color: #a0aec0; }
+  #list li .dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid #cbd5e0; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: #fff;
+  }
+  #list li.done .dot { background: #48bb78; border-color: #48bb78; }
+  .empty { color: #cbd5e0; text-align: center; padding: 20px 0; font-size: 14px; }
+  .count { margin-top: 16px; font-size: 13px; color: #e22727; text-align: right; }
+    /* 删除按钮 × */
+  .del {
+    color: #8a0a0a;            /* 平时是红色 */
+    transition: color .2s, transform .2s;   /* 变色有过渡，好看 */
+  }
+  .del:hover {
+    color: #c53030;            /* 鼠标放上去：深红 */
+    transform: scale(1.9);     /* 同时放大一点 */
+  }
+    .clear-btn {
+    /*margin-top: 14px;*/
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid rgba(200, 50, 50, 0.6);
+    color: #c53030;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .clear-btn:hover {
+    background: rgba(200, 50, 50, 0.1);
+  }
+    .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+    /* 屏幕宽度 ≤ 500px 时（手机），卡片宽度自适应 */
+       @media (max-width: 500px) {
+    body {
+      padding-top: 24px;            /* ① 手机上顶部留白小一点（原60px太多）*/
+    }
+    .card {
+      width: 90%;
+      padding: 16px;
+    }
+    h1 { font-size: 18px; }
+    .input-row {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-row {
+      flex-wrap: wrap;
+      gap: 8px;                     /* ④ 按钮间距匀一点 */
+    }
+    .btn-row .clear-btn {
+      flex: 1;
+      min-width: 90px;              /* ② 按钮再宽一点，"清空已完成"不换行 */
+      font-size: 12px;
+      padding: 8px 6px;
+      white-space: nowrap;          /* ② 关键：文字不许换行 */
+    }
+    
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>📝 我的待办清单</h1>
+    <div class="sub">这是你自己写的第一个网页</div>
+    <div class="sub">我新加了一行，我也是 sub</div>
+
+    <div class="input-row">
+      <input id="todoInput" type="text" placeholder="输入一件要做的事，按回车添加…">
+      <button id="addBtn">添加</button>
+    </div>
+
+    <ul id="list"></ul>
+          <div class="btn-row">
+      <button id="selectAllBtn" class="clear-btn">全选</button>
+      <button id="invertBtn" class="clear-btn">反选</button>
+      <button id="clearBtn" class="clear-btn">清空已完成</button>
+    </div>
+    <div class="count" id="count">共 0 项</div>
+  </div>
+
+  <script>
+    // === 这一块是 JavaScript，管"怎么动" ===
+    // 1. 拿到页面里的三个东西
+    const input = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const list = document.getElementById('list');
+    const countEl = document.getElementById('count');
+
+    // 2. 一个数组，用来存所有待办
+    let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+    // 3. 保存到 localStorage（数据持久化）
+    function save() {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    // 4. "重新画一遍列表"的函数
+    function render() {
+      list.innerHTML = '';
+      if (todos.length === 0) {
+        list.innerHTML = '<li class="empty">还没有待办，添加一个试试吧～</li>';
+      }
+      todos.forEach((item, index) => {
+        const li = document.createElement('li');
+        if (item.done) li.classList.add('done');
+                li.innerHTML = '<div class="dot">' + (item.done ? '✓' : '') + '</div><span>' + item.text + '</span><span class="edit" style="margin-left:auto;font-size:16px;padding:0 8px;">✏️</span><span class="del" style="font-size:18px;padding:0 8px;">×</span>';
+        // 点击整条 = 切换完成状态
+        li.addEventListener('click', () => {
+          todos[index].done = !todos[index].done;
+          render();
+        });
+        // 点击 ✏️ = 编辑
+        const edit = li.querySelector('.edit');
+        edit.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const newText = prompt('修改待办：', item.text);
+          if (newText !== null && newText.trim() !== '') {
+            todos[index].text = newText.trim();
+            render();
+          }
+        });
+        // 点击 × = 删除
+        const del = li.querySelector('.del');
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          todos.splice(index, 1);
+          render();
+        });
+        list.appendChild(li);
+      });
+      countEl.textContent = '共 ' + todos.length + ' 项，已完成 ' + todos.filter(t => t.done).length + ' 项';
+            save();
+    }
+        // 清空所有已完成
+    function clearDone() {
+      todos = todos.filter(t => !t.done);   // 只留"没完成"的
+      render();                              // 重画（render 里会 save）
+    }
+    // 给按钮绑定点击
+        // 全选 / 取消全选
+    function toggleSelectAll() {
+      const allDone = todos.length > 0 && todos.every(t => t.done);  // 是不是全都完成了
+      todos.forEach(t => t.done = !allDone);   // 全完成→全取消；否则→全完成
+      render();
+    }
+        // 反选：每条状态反过来
+    function invertSelection() {
+      todos.forEach(t => t.done = !t.done);   // 每一条都取反
+      render();
+    }
+
+    document.getElementById('invertBtn').addEventListener('click', invertSelection);
+
+    document.getElementById('selectAllBtn').addEventListener('click', toggleSelectAll);
+    document.getElementById('clearBtn').addEventListener('click', clearDone);
+
+    // 5. "添加一条"的函数
+    function addTodo() {
+      const text = input.value.trim();
+      if (text === '') return;          // 空的不加
+      todos.push({ text: text, done: false });
+      input.value = '';                  // 清空输入框
+      render();
+    }
+
+    // 6. 点按钮 = 添加；在输入框按回车 = 也添加
+    addBtn.addEventListener('click', addTodo);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    // 7. 打开页面先画一次
+    render();
+  </script>
+</body>
+</html>
